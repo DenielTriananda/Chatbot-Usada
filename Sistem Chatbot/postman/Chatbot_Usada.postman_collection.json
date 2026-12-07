@@ -1,0 +1,1490 @@
+{
+  "info": {
+    "_postman_id": "76e8efe0-c27b-4161-9eb7-32bd1b2fdb1b",
+    "name": "Chatbot Usada Taru Pramana API",
+    "description": "Koleksi uji API Chatbot Usada Taru Pramana (IndoBERT + rule base sapaan + fallback).\n\n1. Jalankan server: `uvicorn app:app --reload --port 8000`\n2. Pilih environment **Chatbot Usada - Lokal**\n3. Klik kanan koleksi → **Run collection** untuk menjalankan semua test sekaligus.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "session_id",
+      "value": "postman-01"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Info Server",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            },
+            "description": "Mengecek apakah server hidup dan model IndoBERT berhasil dimuat."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Server ok\", () => pm.expect(j.status).to.eql(\"ok\"));",
+                  "pm.test(\"Model IndoBERT dimuat\", () => pm.expect(j.model_dimuat, j.error_model).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daftar rule sapaan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/rules",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "rules"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Rule tersedia\", () => pm.expect(pm.response.json().jumlah).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daftar balasan fallback",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/fallback",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "fallback"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Banyak variasi fallback (>= 10)\", () => pm.expect(pm.response.json().jumlah).to.be.at.least(10));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Contoh pertanyaan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/contoh-pertanyaan?n=5",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "contoh-pertanyaan"
+              ],
+              "query": [
+                {
+                  "key": "n",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daftar kelas jawaban",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/jawaban",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "jawaban"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Rule Base - Sapaan",
+      "item": [
+        {
+          "name": "Halo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"halo\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: rule_base\", () => pm.expect([\"rule_base\"]).to.include(d.sumber));",
+                  "pm.test(\"Intent = sapaan\", () => pm.expect(d.intent).to.eql(\"sapaan\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hai",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"Haiii kak!!\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: rule_base\", () => pm.expect([\"rule_base\"]).to.include(d.sumber));",
+                  "pm.test(\"Intent = sapaan\", () => pm.expect(d.intent).to.eql(\"sapaan\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Selamat pagi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"selamat pagi min\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: rule_base\", () => pm.expect([\"rule_base\"]).to.include(d.sumber));",
+                  "pm.test(\"Intent = salam_waktu\", () => pm.expect(d.intent).to.eql(\"salam_waktu\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Selamat malam",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"Selamat malam\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: rule_base\", () => pm.expect([\"rule_base\"]).to.include(d.sumber));",
+                  "pm.test(\"Intent = salam_waktu\", () => pm.expect(d.intent).to.eql(\"salam_waktu\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Om Swastiastu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"Om Swastiastu\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: rule_base\", () => pm.expect([\"rule_base\"]).to.include(d.sumber));",
+                  "pm.test(\"Intent = salam_om_swastiastu\", () => pm.expect(d.intent).to.eql(\"salam_om_swastiastu\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assalamualaikum",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"Assalamualaikum\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: rule_base\", () => pm.expect([\"rule_base\"]).to.include(d.sumber));",
+                  "pm.test(\"Intent = salam_assalamualaikum\", () => pm.expect(d.intent).to.eql(\"salam_assalamualaikum\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Siapa kamu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"kamu siapa?\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: rule_base\", () => pm.expect([\"rule_base\"]).to.include(d.sumber));",
+                  "pm.test(\"Intent = identitas_bot\", () => pm.expect(d.intent).to.eql(\"identitas_bot\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bisa apa saja",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"kamu bisa apa aja?\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: rule_base\", () => pm.expect([\"rule_base\"]).to.include(d.sumber));",
+                  "pm.test(\"Intent = kemampuan_bot\", () => pm.expect(d.intent).to.eql(\"kemampuan_bot\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Terima kasih",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"makasih ya\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: rule_base\", () => pm.expect([\"rule_base\"]).to.include(d.sumber));",
+                  "pm.test(\"Intent = terima_kasih\", () => pm.expect(d.intent).to.eql(\"terima_kasih\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Matur suksma",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"matur suksma\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: rule_base\", () => pm.expect([\"rule_base\"]).to.include(d.sumber));",
+                  "pm.test(\"Intent = terima_kasih\", () => pm.expect(d.intent).to.eql(\"terima_kasih\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pujian",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"mantap\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: rule_base\", () => pm.expect([\"rule_base\"]).to.include(d.sumber));",
+                  "pm.test(\"Intent = pujian\", () => pm.expect(d.intent).to.eql(\"pujian\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"hi\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: rule_base\", () => pm.expect([\"rule_base\"]).to.include(d.sumber));",
+                  "pm.test(\"Intent = sapaan\", () => pm.expect(d.intent).to.eql(\"sapaan\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Salam sejahtera",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"salam sejahtera\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: rule_base\", () => pm.expect([\"rule_base\"]).to.include(d.sumber));",
+                  "pm.test(\"Intent = salam_lain\", () => pm.expect(d.intent).to.eql(\"salam_lain\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Sapaan + Pertanyaan",
+      "item": [
+        {
+          "name": "Halo + pertanyaan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "Sapaan dibalas oleh rule, sisa kalimat dijawab model.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"Halo, apa khasiat kayu santen?\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: rule_base+model/fallback\", () => pm.expect([\"rule_base+model\", \"fallback\"]).to.include(d.sumber));",
+                  "pm.test(\"Intent = sapaan\", () => pm.expect(d.intent).to.eql(\"sapaan\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Selamat siang + pertanyaan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"Selamat siang, daun sirih buat apa?\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: rule_base+model/fallback\", () => pm.expect([\"rule_base+model\", \"fallback\"]).to.include(d.sumber));",
+                  "pm.test(\"Intent = salam_waktu\", () => pm.expect(d.intent).to.eql(\"salam_waktu\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Pertanyaan ke Model IndoBERT",
+      "item": [
+        {
+          "name": "Khasiat kayu santen",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"Apa khasiat kayu santen?\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: model/fallback\", () => pm.expect([\"model\", \"fallback\"]).to.include(d.sumber));",
+                  "pm.test(\"Confidence tersedia\", () => pm.expect(d.confidence).to.be.a(\"number\"));",
+                  "if (d.sumber === \"model\") pm.test(\"Confidence >= 0.8\", () => pm.expect(d.confidence).to.be.at.least(0.8));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bahasa tidak baku",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"mata aku sakit, bagusnya pake tanaman apa\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: model/fallback\", () => pm.expect([\"model\", \"fallback\"]).to.include(d.sumber));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Istilah Bali",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"Apa arti memedak?\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: model/fallback\", () => pm.expect([\"model\", \"fallback\"]).to.include(d.sumber));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Top-3 alternatif jawaban",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"Bagaimana cara membuat usadha kayu santen\",\n  \"session_id\": \"{{session_id}}\",\n  \"top_k\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "if (d.sumber !== \"fallback\") pm.test(\"Ada 3 alternatif\", () => pm.expect(d.alternatif).to.have.lengthOf(3));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Fallback (pertanyaan tidak ada)",
+      "item": [
+        {
+          "name": "Di luar topik 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"siapa presiden pertama indonesia?\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: fallback\", () => pm.expect([\"fallback\"]).to.include(d.sumber));",
+                  "pm.test(\"Ada saran pertanyaan\", () => pm.expect(d.saran_pertanyaan).to.be.an(\"array\").that.is.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Di luar topik 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"resep nasi goreng\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: fallback\", () => pm.expect([\"fallback\"]).to.include(d.sumber));",
+                  "pm.test(\"Ada saran pertanyaan\", () => pm.expect(d.saran_pertanyaan).to.be.an(\"array\").that.is.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Di luar topik 3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"harga iphone terbaru berapa?\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: fallback\", () => pm.expect([\"fallback\"]).to.include(d.sumber));",
+                  "pm.test(\"Ada saran pertanyaan\", () => pm.expect(d.saran_pertanyaan).to.be.an(\"array\").that.is.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teks acak",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"asdfghjkl\",\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Ada jawaban\", () => pm.expect(d.jawaban).to.be.a(\"string\").and.not.empty);",
+                  "console.log(`[${d.sumber}] ${d.jawaban}`);",
+                  "pm.test(\"Sumber jawaban: fallback\", () => pm.expect([\"fallback\"]).to.include(d.sumber));",
+                  "pm.test(\"Ada saran pertanyaan\", () => pm.expect(d.saran_pertanyaan).to.be.an(\"array\").that.is.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fallback bervariasi (kirim 3x)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat/batch",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat",
+                "batch"
+              ]
+            },
+            "description": "Pesan yang sama dikirim 3 kali; balasan fallback dipilih acak dan tidak berulang berturut-turut.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"daftar_pesan\": [\n    \"jadwal kereta api\",\n    \"jadwal kereta api\",\n    \"jadwal kereta api\"\n  ],\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const hasil = pm.response.json().data;",
+                  "pm.test(\"Semua fallback\", () => hasil.forEach(d => pm.expect(d.sumber).to.eql(\"fallback\")));",
+                  "pm.test(\"Balasan tidak sama berturut-turut\", () => {",
+                  "  const j = hasil.map(d => d.jawaban);",
+                  "  pm.expect(j[0]).to.not.eql(j[1]); pm.expect(j[1]).to.not.eql(j[2]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Batch & Validasi",
+      "item": [
+        {
+          "name": "Batch campuran",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat/batch",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat",
+                "batch"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"daftar_pesan\": [\n    \"Om Swastiastu\",\n    \"Apa khasiat kayu santen?\",\n    \"siapa presiden pertama indonesia?\",\n    \"suksma\"\n  ],\n  \"session_id\": \"{{session_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json().data.map(d => d.sumber);",
+                  "pm.test(\"Pesan 1 dari rule base\", () => pm.expect(s[0]).to.eql(\"rule_base\"));",
+                  "pm.test(\"Pesan 3 fallback\", () => pm.expect(s[2]).to.eql(\"fallback\"));",
+                  "pm.test(\"Pesan 4 dari rule base\", () => pm.expect(s[3]).to.eql(\"rule_base\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pesan kosong (harus 422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pesan\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tanpa field pesan (harus 422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"halo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
