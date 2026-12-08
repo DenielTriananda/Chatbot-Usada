@@ -1,100 +1,213 @@
-# API Chatbot Usada Taru Pramana
+# Chatbot Usada Taru Pramana: Model dan API
 
-Interface model chatbot berbasis **API (FastAPI)** yang diuji dengan **Postman**.
-Model yang dipakai adalah **IndoBERT** (notebook terbaru: 266 kelas jawaban, akurasi test 96,62%, F1 macro 96,29%),
-ditambah **rule base sapaan** dan **banyak variasi balasan fallback** bila pertanyaan tidak ditemukan.
+Chatbot tanya jawab tanaman obat tradisional Bali berdasarkan lontar Usada Taru Pramana.
+Model klasifikasi **IndoBERT** (266 kelas jawaban) dijalankan sebagai **API FastAPI**, dilengkapi
+**rule base** untuk sapaan dan **balasan fallback** untuk pertanyaan yang tidak dapat dijawab.
+
+Alur penggunaan:
+
+1. Siapkan model: **unduh model yang sudah dilatih** dari Google Drive, atau latih sendiri
+   di notebook `chatbot_indobert.ipynb` (Google Colab).
+2. Salin model ke folder `model_indobert/`.
+3. Jalankan server API.
+4. Uji melalui Postman, Swagger, atau halaman chat di browser.
+
+**Link model (Google Drive):** [isi link folder model_indobert di sini]
+
+---
 
 ## Struktur folder
 
 ```
 chatbot_usada_api/
-├── app.py                     # server API (FastAPI) + pemanggilan model IndoBERT
-├── rules.py                   # rule base sapaan + 22 balasan fallback
-├── requirements.txt
-├── static/index.html          # halaman chat sederhana (opsional, buka http://127.0.0.1:8000)
-├── postman/
-│   ├── Chatbot_Usada.postman_collection.json
-│   └── Chatbot_Usada.postman_environment.json
+├── app.py                     # server API (FastAPI) dan pemanggilan model
+├── rules.py                   # rule base sapaan dan daftar balasan fallback
+├── requirements.txt           # library yang dibutuhkan API
+├── model_indobert/            # ← isi dengan hasil training (langkah 1)
 ├── data/
-│   ├── contoh_pertanyaan.json # 266 contoh pertanyaan (saran saat fallback)
-│   └── kosakata_domain.json   # 1903 kata dari dataset (deteksi pertanyaan di luar topik)
-├── tools/buat_data.py         # membuat ulang kedua file data/ bila dataset berubah
-└── model_indobert/            # ← TARUH HASIL TRAINING DI SINI (langkah 1)
+│   ├── contoh_pertanyaan.json # 266 contoh pertanyaan, ditampilkan sebagai saran saat fallback
+│   └── kosakata_domain.json   # kosakata dataset untuk mendeteksi pertanyaan di luar topik
+├── static/index.html          # halaman chat sederhana
+├── postman/
+│   ├── Chatbot_Usada.postman_collection.json           # 32 request uji fungsional
+│   ├── Chatbot_Usada.postman_environment.json          # alamat server
+│   ├── Chatbot_Usada_Evaluasi.postman_collection.json  # evaluasi dengan data uji
+│   └── data_uji.csv                                    # 626 kasus uji
+└── tools/
+    ├── buat_data.py           # membuat ulang isi folder data/ bila dataset berubah
+    └── buat_data_uji.py       # membuat ulang postman/data_uji.csv dari test.csv
 ```
 
-## Cara menjalankan
+---
 
-**1. Siapkan model.** Jalankan notebook `chatbot_indobert.ipynb` sampai cell terakhir (menyimpan model).
-Model tersimpan di Google Drive: `MyDrive/Chatbot Usada/model_indobert`.
-Unduh folder itu dari Google Drive (klik kanan → Download), ekstrak, lalu salin **isinya** ke folder `model_indobert/`:
+## 1. Menyiapkan model
+
+Ada dua cara. Pilih **cara A** jika hanya ingin menjalankan API.
+
+### Cara A: Unduh model yang sudah dilatih (tanpa training)
+
+Model hasil training tersedia di Google Drive:
+
+**[https://drive.google.com/drive/folders/1Jrz38H-go7hMqYwaeGxbZGsg8M4OJG2b?usp=drive_link]**
+
+**Lewat browser**
+1. Buka link di atas.
+2. Klik nama folder `model_indobert` di bagian atas → **Download**. Google Drive akan
+   mengemasnya menjadi file zip (ukuran sekitar 500 MB).
+3. Ekstrak file zip tersebut, lalu salin **isinya** ke folder `chatbot_usada_api/model_indobert/`.
+
+**Lewat terminal (opsional)**
+
+```bash
+pip install gdown
+cd C:\chatbot_usada_api
+gdown --folder "[isi link folder model_indobert di sini]" -O model_indobert
+```
+
+Setelah itu, lanjut ke [Menjalankan API](#3-menjalankan-api).
+
+> Untuk pemilik model: agar link dapat diunduh orang lain, buka folder di Google Drive →
+> **Share** → bagian **General access** ubah menjadi **Anyone with the link** (Viewer),
+> lalu klik **Copy link** dan tempel di README ini.
+
+### Cara B: Melatih model sendiri (notebook)
+
+Model dilatih di **Google Colab** agar bisa memakai GPU.
+
+1. Unggah `train.csv`, `valid.csv`, dan `test.csv` ke Google Drive di folder `MyDrive/Colab Notebooks`.
+2. Buka `chatbot_indobert.ipynb` di Google Colab.
+3. Aktifkan GPU melalui menu **Runtime → Change runtime type → T4 GPU**.
+4. Pilih **Runtime → Run all**. Saat diminta, izinkan Colab mengakses Google Drive.
+5. Notebook akan:
+   - memasang library (`transformers`, `accelerate`),
+   - melakukan preprocessing (case folding, cleaning, normalisasi kata tidak baku),
+   - melakukan fine-tuning `indobenchmark/indobert-base-p1`,
+   - mengevaluasi model pada data test,
+   - menyimpan model ke `MyDrive/Chatbot Usada/model_indobert`.
+
+Setelah selesai, folder `model_indobert` di Google Drive berisi:
 
 ```
 model_indobert/
 ├── config.json
 ├── model.safetensors
-├── tokenizer.json, tokenizer_config.json (dan/atau vocab.txt, special_tokens_map.json)
-├── id2jawaban.json            # nomor kelas -> teks jawaban
-└── config_preprocessing.json  # max_len + kamus normalisasi
-```
-(Format lama `labels.json` + `pengaturan.json` juga masih didukung.)
-
-**2. Data pendukung (sudah tersedia).** Folder `data/` berisi dua file JSON yang dibuat dari kolom
-**Pertanyaan** dan **Jawaban** dataset (kolom Konteks tidak dipakai). Dataset tidak dipakai untuk melatih ulang.
-- `contoh_pertanyaan.json`: 1 contoh pertanyaan untuk setiap jawaban, ditampilkan sebagai saran saat fallback.
-- `kosakata_domain.json`: daftar kata dari dataset; pertanyaan yang kurang dari 50% kata pentingnya dikenal
-  dianggap di luar topik dan langsung dibalas fallback.
-
-Bila dataset berubah, buat ulang kedua file itu:
-```bash
-python tools/buat_data.py "C:/lokasi/folder/berisi/train-valid-test"
+├── tokenizer.json, tokenizer_config.json, vocab.txt, special_tokens_map.json
+├── id2jawaban.json            # nomor kelas → teks jawaban
+└── config_preprocessing.json  # max_len dan kamus normalisasi
 ```
 
-**3. Install library.**
+---
+
+## 2. Memindahkan model hasil training ke API
+
+Langkah ini hanya untuk **cara B**. Jika memakai cara A, langkah ini sudah selesai.
+
+1. Di Google Drive, klik kanan folder `Chatbot Usada/model_indobert` → **Download**.
+2. Ekstrak file zip hasil unduhan.
+3. Salin **isi** folder tersebut ke folder `chatbot_usada_api/model_indobert/`.
+
+Pastikan file seperti `config.json` dan `model.safetensors` berada langsung di dalam
+`model_indobert/`, bukan di subfolder seperti `model_indobert/model_indobert/`.
+File `TARUH_MODEL_DI_SINI.txt` boleh dihapus.
+
+---
+
+## 3. Menjalankan API
+
+### Kebutuhan
+- Python 3.10 atau lebih baru
+- RAM sekitar 2 GB untuk memuat model
+- GPU tidak wajib; API berjalan di CPU
+
+### Instalasi (cukup sekali)
+Buka Command Prompt / terminal di folder proyek:
+
 ```bash
+cd C:\chatbot_usada_api
 pip install -r requirements.txt
 ```
 
-**4. Jalankan server.**
+### Menyalakan server
+
 ```bash
 uvicorn app:app --port 8000
 ```
-Jika berhasil muncul:
+
+Memuat model membutuhkan sekitar 10–60 detik. Server siap jika muncul:
+
 ```
 [OK] Data pendukung: 266 contoh pertanyaan | 1903 kosakata
 [OK] Model dimuat dari ...\model_indobert | 266 kelas | max_len 24 | device cpu
-```
-Dokumentasi otomatis (Swagger) tersedia di http://127.0.0.1:8000/docs.
-
-> Bila folder model belum ada, server tetap jalan: rule base sapaan berfungsi, pertanyaan lain dibalas fallback.
-
-## Preprocessing (sama dengan notebook)
-case folding → cleaning (hanya huruf a–z, angka & tanda baca dibuang) → normalisasi kata tidak baku
-(kamus diambil dari `config_preprocessing.json`) → tokenisasi IndoBERT dengan `max_len` dari notebook.
-
-## Batas confidence 0,8
-Di data test notebook, rata-rata confidence prediksi **benar 0,996** dan prediksi **salah 0,674**.
-Batas 0,8 menyaring sebagian besar prediksi salah, sementara prediksi benar hampir semuanya tetap lolos.
-
-## Menguji dengan Postman
-
-1. Buka Postman → **Import** → pilih kedua file di folder `postman/`.
-2. Di pojok kanan atas, pilih environment **Chatbot Usada - Lokal**.
-3. Coba request satu per satu, atau klik kanan koleksi → **Run collection** untuk menjalankan semua test (33 request, 110 assertion).
-
-Contoh request manual:
-
-```
-POST http://127.0.0.1:8000/api/chat
-Content-Type: application/json
-
-{
-  "pesan": "Halo, apa khasiat kayu santen?",
-  "session_id": "user-01",
-  "top_k": 1
-}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000
 ```
 
-Contoh respons:
+Biarkan jendela terminal ini tetap terbuka. Untuk mematikan server, tekan **Ctrl + C**.
+
+> Opsi `--reload` (`uvicorn app:app --reload --port 8000`) membuat server memuat ulang kode
+> secara otomatis setiap kali file diubah. Gunakan saat mengedit kode, bukan saat demo.
+
+### Mencoba API
+| Cara | Alamat |
+|---|---|
+| Halaman chat | http://127.0.0.1:8000 |
+| Swagger (uji API di browser) | http://127.0.0.1:8000/docs |
+| Status server dan model | http://127.0.0.1:8000/api/health |
+
+Jika folder model belum diisi, server tetap berjalan: rule base sapaan berfungsi, dan
+pertanyaan lain dibalas fallback. `/api/health` akan menampilkan `"model_dimuat": false`.
+
+---
+
+## 4. Menguji dengan Postman
+
+Gunakan **Postman Desktop**. Postman versi web memakai Cloud Agent yang tidak dapat
+mengakses `127.0.0.1`.
+
+### Request manual
+1. Klik **New → HTTP Request**.
+2. Pilih method **POST** dan isi URL `http://127.0.0.1:8000/api/chat`.
+3. Buka tab **Body → raw → JSON**, lalu isi:
+   ```json
+   { "pesan": "selamat pagi, apa khasiat kayu santen?" }
+   ```
+4. Klik **Send**. Jawaban tampil di bagian Response.
+
+### Koleksi siap pakai
+1. Klik **Import**, lalu pilih `Chatbot_Usada.postman_collection.json` dan
+   `Chatbot_Usada.postman_environment.json` dari folder `postman/`.
+2. Pilih environment **Chatbot Usada - Lokal** di kanan atas.
+3. Klik kanan koleksi → **Run collection** → **Run** untuk menjalankan 32 request sekaligus.
+
+### Evaluasi dengan 626 kasus uji
+1. Import `Chatbot_Usada_Evaluasi.postman_collection.json`.
+2. Klik kanan koleksi → **Run collection**.
+3. Pada bagian **Data**, klik **Select File** dan pilih `postman/data_uji.csv`.
+4. Klik **Run**. Setiap iterasi menguji satu kasus; nama test diawali kategorinya
+   (`[model]`, `[sapaan+model]`, `[rule_base]`, `[luar_topik]`).
+
+| Kategori | Jumlah | Dianggap lulus bila |
+|---|---|---|
+| `model` | 532 | dijawab model dengan jawaban yang sesuai dataset |
+| `sapaan+model` | 30 | sapaan dibalas rule dan pertanyaan dijawab model dengan benar |
+| `rule_base` | 34 | dibalas rule base dengan intent yang benar |
+| `luar_topik` | 30 | dibalas fallback |
+
+---
+
+## Endpoint API
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET | `/api/health` | Status server dan model |
+| POST | `/api/chat` | Mengirim satu pesan (`pesan`, opsional `session_id`, `top_k` 1–5) |
+| POST | `/api/chat/batch` | Mengirim beberapa pesan sekaligus (`daftar_pesan`) |
+| GET | `/api/rules` | Daftar rule base beserta pola dan balasannya |
+| GET | `/api/fallback` | Daftar balasan fallback |
+| GET | `/api/contoh-pertanyaan?n=5` | Contoh pertanyaan acak |
+| GET | `/api/jawaban` | Seluruh kelas jawaban model |
+
+Contoh respons `POST /api/chat`:
 
 ```json
 {
@@ -104,65 +217,74 @@ Contoh respons:
     "jawaban": "Halo juga! Kayu santen berkhasiat untuk meredakan sakit maag.",
     "sumber": "rule_base+model",
     "intent": "sapaan",
-    "confidence": 0.9731,
+    "confidence": 0.98,
     "waktu_proses_ms": 35.2
   }
 }
 ```
 
-## Endpoint
-
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| GET  | `/api/health` | Status server & apakah model sudah dimuat |
-| POST | `/api/chat` | Kirim satu pesan (`pesan`, opsional `session_id`, `top_k` 1–5) |
-| POST | `/api/chat/batch` | Kirim banyak pesan sekaligus (`daftar_pesan`) |
-| GET  | `/api/rules` | Daftar rule sapaan, pola regex, dan balasannya |
-| GET  | `/api/fallback` | Daftar balasan fallback |
-| GET  | `/api/contoh-pertanyaan?n=5` | Contoh pertanyaan acak |
-| GET  | `/api/jawaban` | Seluruh kelas jawaban yang dikenal model |
-
-Nilai `sumber` pada respons:
-- `rule_base`: dijawab rule sapaan/basa-basi
-- `model`: dijawab IndoBERT
-- `rule_base+model`: sapaan dibalas rule, pertanyaannya dijawab model
-- `fallback`: pertanyaan tidak ditemukan (ada `alasan_fallback` dan `saran_pertanyaan`)
-
-## Alur menjawab
-
-```
-pesan → [1] Rule base sapaan
-          ├─ pesan hanya sapaan            → balasan rule
-          ├─ sapaan + pertanyaan           → balas sapaan, sisa kalimat ke langkah 2
-          └─ tidak cocok                   → langkah 2
-        [2] Cek topik: < 50% kata penting dikenal dari dataset → fallback
-        [3] IndoBERT → confidence ≥ batas_yakin (0,8) → jawaban model
-                                 < batas_yakin        → fallback
-        [4] Fallback: 1 dari 22 balasan acak (tidak berulang berturut-turut per session_id)
-                      + 3 saran pertanyaan dari dataset
-```
-
-### Rule base
-
-| Intent | Contoh pesan |
+| Nilai `sumber` | Arti |
 |---|---|
-| `sapaan` | halo, hai, haiii kak, hey, permisi, p, tes |
-| `salam_waktu` | selamat pagi/siang/sore/malam, pagi kak, malam min |
-| `salam_om_swastiastu` | Om Swastiastu |
-| `salam_assalamualaikum` | assalamualaikum, askum |
-| `salam_lain` | salam sejahtera, shalom, namo buddhaya, salam kenal |
-| `identitas_bot` | kamu siapa, siapa namamu |
-| `kemampuan_bot` | bisa apa aja, bantuan, help |
-| `terima_kasih` | makasih, terima kasih, thanks, matur suksma |
-| `pujian` | mantap, keren, pintar, ok |
+| `rule_base` | Dijawab rule base (sapaan, identitas, kemampuan, terima kasih, pujian) |
+| `model` | Dijawab model IndoBERT |
+| `rule_base+model` | Sapaan dibalas rule, pertanyaannya dijawab model |
+| `fallback` | Tidak dapat dijawab; disertai `alasan_fallback` dan `saran_pertanyaan` |
 
-Balasan sapaan mengikuti kata yang diketik user (bukan jam server): "selamat pagi" → "Selamat pagi juga!", "hai" → "Hai juga!", "selamat malem" → "Selamat malam juga!". Rule dapat ditambah dengan menambahkan entri baru di daftar `RULES` pada `rules.py`.
+---
 
-## Pengaturan (environment variable, opsional)
+## Cara API menjawab pesan
 
-| Variabel | Default | Fungsi |
+1. **Rule base.** Pesan yang hanya berisi sapaan, pertanyaan identitas, pertanyaan kemampuan,
+   ucapan terima kasih, atau pujian langsung dibalas. Balasan sapaan mengikuti kata pengguna
+   ("selamat malam" → "Selamat malam juga!"). Jika sapaan diikuti pertanyaan, sisa kalimat
+   diteruskan ke model.
+2. **Preprocessing.** Sama seperti di notebook: case folding, cleaning (hanya huruf a–z),
+   normalisasi kata tidak baku, dan tokenisasi IndoBERT.
+3. **Cek di luar topik.** Jika kurang dari 50% kata penting pertanyaan terdapat dalam
+   `data/kosakata_domain.json`, pesan langsung dibalas fallback.
+4. **Model.** IndoBERT memilih jawaban dengan confidence tertinggi. Jawaban diberikan jika
+   confidence ≥ 0,8; jika tidak, pesan dibalas fallback.
+5. **Fallback.** Satu dari 22 balasan dipilih acak (tidak berulang berturut-turut untuk
+   `session_id` yang sama), disertai tiga contoh pertanyaan.
+
+Rule base dan balasan fallback dapat diubah di `rules.py`.
+
+---
+
+## Pengaturan opsional
+
+| Variabel lingkungan | Default | Fungsi |
 |---|---|---|
 | `MODEL_DIR` | `./model_indobert` | Lokasi folder model |
-| `DATA_DIR` | `./data` | Lokasi folder contoh_pertanyaan.json & kosakata_domain.json |
-| `BATAS_YAKIN` | `0.8` | Batas confidence minimal agar jawaban model dipakai |
-| `RASIO_KOSAKATA` | `0.5` | Minimal proporsi kata penting yang harus dikenal agar dianggap satu topik; `0` untuk mematikan |
+| `DATA_DIR` | `./data` | Lokasi `contoh_pertanyaan.json` dan `kosakata_domain.json` |
+| `BATAS_YAKIN` | `0.8` | Batas confidence minimal jawaban model |
+| `RASIO_KOSAKATA` | `0.5` | Proporsi minimal kata yang dikenal; `0` untuk menonaktifkan cek di luar topik |
+
+Contoh di Windows:
+
+```bash
+set BATAS_YAKIN=0.7
+uvicorn app:app --port 8000
+```
+
+Jika dataset berubah, buat ulang data pendukung dan data uji:
+
+```bash
+python tools/buat_data.py "C:/lokasi/folder/dataset"
+python tools/buat_data_uji.py "C:/lokasi/folder/dataset/test.csv"
+```
+
+---
+
+## Mengatasi masalah
+
+| Masalah | Penyebab dan solusi |
+|---|---|
+| `'uvicorn' is not recognized` | Jalankan `python -m uvicorn app:app --port 8000` |
+| Lama di `Waiting for application startup` | Normal saat model dimuat (10–60 detik, bisa lebih lama pada percobaan pertama) |
+| `"model_dimuat": false` | Folder `model_indobert/` kosong atau isinya berada di subfolder |
+| `Jumlah kelas model ... tidak sama ...` | `id2jawaban.json` bukan pasangan dari model yang disalin; salin ulang seluruh isi folder model |
+| Postman: `ECONNREFUSED` / `Could not send request` | Server belum berjalan atau terminalnya tertutup |
+| Postman: `Cannot send requests to reserved address` | Masih memakai Postman web; gunakan Postman Desktop |
+| Postman: `{{base_url}}` tidak dikenali | Environment **Chatbot Usada - Lokal** belum dipilih |
+| Port 8000 sudah dipakai | Jalankan dengan `--port 8001` dan ubah `base_url` di environment Postman |
