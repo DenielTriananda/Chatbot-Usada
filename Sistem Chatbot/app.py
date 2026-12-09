@@ -1,26 +1,3 @@
-"""
-API Chatbot Usada Taru Pramana
-==============================
-Model  : IndoBERT (hasil notebook chatbot_indobert.ipynb, folder model_indobert/)
-Data   : data/contoh_pertanyaan.json (saran pertanyaan saat fallback) dan
-         data/kosakata_domain.json (deteksi pertanyaan di luar topik),
-         dibuat dari kolom Pertanyaan & Jawaban dataset dengan tools/buat_data.py
-Server : FastAPI + Uvicorn
-Uji    : Postman (lihat folder postman/) atau Swagger di http://127.0.0.1:8000/docs
-
-Alur menjawab pesan (POST /api/chat):
-  1. Rule base sapaan  -> bila pesan hanya sapaan/basa-basi, langsung dibalas rule.
-  2. Bila sapaan diikuti pertanyaan ("halo, apa khasiat kelor?"), sapaan dibalas rule
-     dan sisa kalimat dikirim ke model.
-  3. Model IndoBERT    -> memilih jawaban dengan confidence tertinggi.
-  4. Fallback          -> bila confidence < batas_yakin (0.8) atau pertanyaan di luar topik,
-                          dibalas salah satu dari banyak variasi balasan fallback.
-
-Menjalankan:
-    pip install -r requirements.txt
-    uvicorn app:app --reload --port 8000
-"""
-
 import json
 import os
 import random

@@ -1,14 +1,3 @@
-"""
-Rule base Chatbot Usada Taru Pramana
-====================================
-Berisi aturan (rule) untuk:
-  1. Sapaan / salam (halo, selamat pagi, om swastiastu, assalamualaikum, ...)
-  2. Identitas bot, kemampuan bot, terima kasih, dan pujian
-  3. Balasan fallback (banyak variasi) jika pertanyaan tidak ditemukan / model tidak yakin
-
-Rule dicek SEBELUM pesan dikirim ke model IndoBERT.
-"""
-
 import random
 import re
 
